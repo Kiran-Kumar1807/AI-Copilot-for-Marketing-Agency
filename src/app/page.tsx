@@ -42,7 +42,9 @@ export default function DashboardPage() {
   // Invite form
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"strategist" | "copywriter" | "admin">("strategist");
+  const [inviteWorkspaceIds, setInviteWorkspaceIds] = useState<string[]>([]);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
 
   async function loadWorkspaces() {
     setLoading(true);
@@ -107,14 +109,21 @@ export default function DashboardPage() {
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
     setInviteMessage(null);
+    setInviteLink(null);
     setError(null);
+    const chosenWorkspaces =
+      inviteWorkspaceIds.length > 0
+        ? inviteWorkspaceIds
+        : state?.activeWorkspace
+        ? [state.activeWorkspace.id]
+        : [];
     const res = await fetch("/api/admin/invites", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: inviteEmail,
         role: inviteRole,
-        workspaceIds: state?.activeWorkspace ? [state.activeWorkspace.id] : [],
+        workspaceIds: chosenWorkspaces,
       }),
     });
     const data = await res.json();
@@ -122,8 +131,14 @@ export default function DashboardPage() {
       setError(data.error ?? "Failed to create invite.");
       return;
     }
+    const link = `${window.location.origin}/login?mode=invite&email=${encodeURIComponent(
+      data.invite.email
+    )}`;
     setInviteEmail("");
-    setInviteMessage(`Invite created for ${data.invite.email}. They can now register on /login.`);
+    setInviteLink(link);
+    setInviteMessage(
+      `Permission granted for ${data.invite.email}. Share the invite link below so they can set their own password.`
+    );
   }
 
   async function handleSignOut() {
@@ -300,8 +315,17 @@ export default function DashboardPage() {
                 Invite Team Member
               </h2>
               {inviteMessage && (
-                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                  {inviteMessage}
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1.5">
+                  <p>{inviteMessage}</p>
+                  {inviteLink && (
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard.writeText(inviteLink)}
+                      className="px-2 py-1 bg-white border border-emerald-300 rounded text-[11px] font-medium text-emerald-900 hover:bg-emerald-100"
+                    >
+                      Copy invite link
+                    </button>
+                  )}
                 </div>
               )}
               <form onSubmit={handleInvite} className="space-y-3">
@@ -336,6 +360,34 @@ export default function DashboardPage() {
                     <option value="admin">Agency Admin</option>
                   </select>
                 </div>
+                {inviteRole !== "admin" && state.workspaces.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="block text-xs font-medium text-slate-700">
+                      Allowed client workspaces
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {state.workspaces.map((ws) => {
+                        const checked = inviteWorkspaceIds.includes(ws.id);
+                        return (
+                          <label key={ws.id} className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                setInviteWorkspaceIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, ws.id]
+                                    : prev.filter((id) => id !== ws.id)
+                                );
+                              }}
+                            />
+                            {ws.name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <button
                   type="submit"
                   className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg"

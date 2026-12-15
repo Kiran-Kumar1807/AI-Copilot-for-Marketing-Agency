@@ -16,12 +16,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlMode = params.get("mode");
+    const urlEmail = params.get("email");
+    if (urlEmail) setEmail(urlEmail);
+    if (urlMode === "invite") setMode("invite");
+
     fetch("/api/auth/status", { cache: "no-store" })
       .then((r) => r.json())
       .then((d: { initialized?: boolean }) => {
         const isInit = Boolean(d.initialized);
         setInitialized(isInit);
-        if (!isInit) {
+        if (!isInit && urlMode !== "invite") {
           setMode("bootstrap");
         }
       })

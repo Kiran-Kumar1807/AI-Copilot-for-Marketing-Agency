@@ -64,13 +64,17 @@ export async function POST(request: Request) {
 
     const { data: invite, error } = await ctx.supabase
       .from("invites")
-      .insert({
-        agency_id: ctx.agency.id,
-        email: parsed.data.email.trim().toLowerCase(),
-        role: parsed.data.role,
-        workspace_ids: parsed.data.workspaceIds,
-        invited_by: ctx.user.id,
-      })
+      .upsert(
+        {
+          agency_id: ctx.agency.id,
+          email: parsed.data.email.trim().toLowerCase(),
+          role: parsed.data.role,
+          workspace_ids: parsed.data.workspaceIds,
+          invited_by: ctx.user.id,
+          accepted_at: null,
+        },
+        { onConflict: "agency_id,email" }
+      )
       .select("id, email, role, workspace_ids, accepted_at, created_at")
       .single();
 
