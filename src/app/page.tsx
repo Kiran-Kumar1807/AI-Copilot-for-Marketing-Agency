@@ -11,6 +11,7 @@ import { CopyAndCampaignPanel } from "@/components/CopyAndCampaignPanel";
 import { OutputsAndApprovalsPanel } from "@/components/OutputsAndApprovalsPanel";
 import { WorkspaceChatPanel } from "@/components/WorkspaceChatPanel";
 import { AdminQuotaPanel } from "@/components/AdminQuotaPanel";
+import { TeamMembersPanel } from "@/components/TeamMembersPanel";
 
 interface Workspace {
   id: string;
@@ -265,6 +266,7 @@ export default function DashboardPage() {
         )}
 
         {state.role === "admin" && (
+          <div className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
             {/* Create Client Workspace */}
             <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -396,6 +398,8 @@ export default function DashboardPage() {
                 </button>
               </form>
             </section>
+          </div>
+          <TeamMembersPanel workspaces={state.workspaces} />
           </div>
         )}
       </main>
