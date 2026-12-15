@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, LogOut, Plus, ShieldCheck, UserPlus } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { WorkspaceLibrary } from "@/components/WorkspaceLibrary";
 import { BrandProfilePanel } from "@/components/BrandProfilePanel";
 import { UrlAuditPanel } from "@/components/UrlAuditPanel";
@@ -128,9 +127,8 @@ export default function DashboardPage() {
   }
 
   async function handleSignOut() {
-    const supabase = createSupabaseBrowserClient();
-    await supabase.auth.signOut();
-    router.push("/login");
+    await fetch("/api/auth/signout", { method: "POST" });
+    window.location.assign("/login");
   }
 
   if (loading) {

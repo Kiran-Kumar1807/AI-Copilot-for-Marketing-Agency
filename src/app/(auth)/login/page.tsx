@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
 
 type Mode = "signin" | "invite" | "bootstrap";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>("signin");
+  const [initialized, setInitialized] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -16,6 +14,19 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { initialized?: boolean }) => {
+        const isInit = Boolean(d.initialized);
+        setInitialized(isInit);
+        if (!isInit) {
+          setMode("bootstrap");
+        }
+      })
+      .catch(() => setInitialized(null));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,17 +36,17 @@ export default function LoginPage() {
 
     try {
       if (mode === "signin") {
-        const supabase = createSupabaseBrowserClient();
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
-          password,
+        const res = await fetch("/api/auth/signin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
         });
-        if (signInError) {
-          setError(signInError.message);
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Invalid email or password.");
           return;
         }
-        router.push("/");
-        router.refresh();
+        window.location.assign("/");
       } else if (mode === "invite") {
         const res = await fetch("/api/auth/accept-invite", {
           method: "POST",
@@ -60,6 +71,7 @@ export default function LoginPage() {
           setError(data.error ?? "Bootstrap failed.");
           return;
         }
+        setInitialized(true);
         setMessage("Agency initialized. Sign in with your admin credentials.");
         setMode("signin");
       }
@@ -111,20 +123,22 @@ export default function LoginPage() {
           >
             Accept invite
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("bootstrap");
-              setError(null);
-            }}
-            className={`flex-1 py-1.5 rounded-md font-medium ${
-              mode === "bootstrap"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600"
-            }`}
-          >
-            First setup
-          </button>
+          {initialized === false && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("bootstrap");
+                setError(null);
+              }}
+              className={`flex-1 py-1.5 rounded-md font-medium ${
+                mode === "bootstrap"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600"
+              }`}
+            >
+              First setup
+            </button>
+          )}
         </div>
 
         {error && (
