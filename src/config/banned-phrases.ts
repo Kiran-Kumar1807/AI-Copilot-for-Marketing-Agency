@@ -1,0 +1,17 @@
+export const DEFAULT_BANNED_PHRASES: readonly string[] = [
+  "unlock",
+  "unleash",
+  "elevate",
+  "supercharge",
+  "revolutionize",
+  "game-changer",
+  "seamless",
+  "cutting-edge",
+  "robust",
+  "leverage",
+  "delve",
+  "in today's fast-paced world",
+  "look no further",
+  "take it to the next level",
+  "it's not just",
+];
